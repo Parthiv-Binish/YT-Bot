@@ -79,7 +79,7 @@ def youtube():
     return build("youtube","v3",credentials=creds,cache_discovery=False)
 
 class Login(BaseModel): password:str
-class SettingUpdate(BaseModel): enabled:bool|None=None; dry_run:bool|None=None; daily_limit:int=Field(default=30,ge=1,le=100); run_limit:int=Field(default=10,ge=1,le=50)
+class SettingUpdate(BaseModel): enabled:bool|None=None; dry_run:bool|None=None; daily_limit:int|None=Field(default=None,ge=1,le=100); run_limit:int|None=Field(default=None,ge=1,le=50)
 class RuleIn(BaseModel): keyword:str=Field(min_length=1,max_length=100); reply:str=Field(min_length=1,max_length=500); enabled:bool=True; priority:int=Field(default=10,ge=1,le=1000)
 
 @app.get("/health")
@@ -158,7 +158,8 @@ def update_settings(data:SettingUpdate,authorization:str|None=Header(default=Non
     require_admin(authorization)
     if data.enabled is not None: put_setting("enabled",str(data.enabled).lower())
     if data.dry_run is not None: put_setting("dry_run",str(data.dry_run).lower())
-    put_setting("daily_limit",data.daily_limit); put_setting("run_limit",data.run_limit)
+    if data.daily_limit is not None: put_setting("daily_limit",data.daily_limit)
+    if data.run_limit is not None: put_setting("run_limit",data.run_limit)
     return {"ok":True}
 
 def make_reply(comment,rules):
@@ -172,7 +173,7 @@ def run_bot(authorization:str|None=Header(default=None),x_cron_secret:str|None=H
     cron=os.getenv("CRON_SECRET","")
     is_cron=bool(cron and x_cron_secret and hmac.compare_digest(cron,x_cron_secret))
     if not is_cron: require_admin(authorization)
-    if setting("enabled","false")!="true" and not is_cron: raise HTTPException(409,"Automation is paused.")
+    if setting("enabled","false")!="true": raise HTTPException(409,"Automation is paused.")
     if not get_credentials(): raise HTTPException(400,"Connect your channel first.")
     dry=setting("dry_run","true")=="true"
     daily_limit=int(setting("daily_limit","30")); run_limit=int(setting("run_limit","10"))
