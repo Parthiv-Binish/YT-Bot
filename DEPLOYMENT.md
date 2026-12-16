@@ -1,93 +1,99 @@
-# Deployment guide (free tiers)
+# Deployment guide — free-tier YouTube Live Chat bot
 
-## What you need
+## Accounts and services
 
-- GitHub account (this repository)
-- Render account for the FastAPI service
-- Vercel account for the dashboard
-- A free PostgreSQL database. **Recommended: Neon Free**, because Render's free Postgres currently expires after 30 days. Do not use SQLite: Render free services have ephemeral filesystems.
+- GitHub repository
+- Render free web service
+- Vercel dashboard
+- Neon free PostgreSQL database (persistent storage)
 - Google Cloud project with YouTube Data API v3 enabled
+- Google AI Studio API key (Gemini)
 
-Free plans and quotas can change. This setup has no paid AI service and no paid hosting requirement, but it is a hobby deployment with cold starts and best-effort scheduling.
+Free quotas and plan limits can change. This setup is best-effort and is not guaranteed to stay online or reply instantly.
 
-## 1. Create Google OAuth credentials
+## 1. Google YouTube OAuth
 
-1. Open Google Cloud Console and create/select a project.
-2. Enable **YouTube Data API v3**.
-3. Configure the OAuth consent screen. Set the app audience to External if this is a personal Google account; while the app is in Testing, add your Google account as a test user.
-4. Create an OAuth Client ID of type **Web application**.
-5. Add this Authorized redirect URI after you create the Render service:
-   `https://YOUR-RENDER-SERVICE.onrender.com/api/auth/callback`
-6. Copy the Client ID and Client Secret. Never put the secret in the frontend or GitHub repository.
+1. In Google Cloud Console, create/select a project and enable **YouTube Data API v3**.
+2. Configure the OAuth consent screen. Add your Google account as a test user if the app is in Testing.
+3. Create OAuth Client ID → Web application.
+4. Add the redirect URI after Render is deployed: `https://YOUR-RENDER-SERVICE.onrender.com/api/auth/callback`.
+5. Put the Client ID and Client Secret in Render only.
 
-Google may display an unverified-app warning while the OAuth app is in Testing. For an external app in Testing, refresh tokens can expire after seven days. If you want to use this continuously, review Google's OAuth publishing and verification requirements.
+For external apps left in Google's Testing status, refresh tokens can expire after seven days. Review Google's current OAuth publishing and verification requirements for continuous use.
 
-## 2. Create a persistent PostgreSQL database
+## 2. Gemini API key
 
-Create a free Neon project and copy its pooled or direct connection string. It should start with `postgresql://` and include SSL settings. The backend creates its tables automatically on first start.
+1. Open [Google AI Studio API keys](https://aistudio.google.com/apikey).
+2. Create an API key for your Google project.
+3. Add it to Render as `GEMINI_API_KEY`. Keep it out of Vercel and source control.
+4. Default model is `gemini-2.5-flash`; change `GEMINI_MODEL` in Render if your account has a different available model.
 
-Render's free Postgres is not suitable for long-term storage because its free database expires after 30 days. Neon is a separate free-tier dependency; check its current limits before relying on it.
+Gemini free-tier quotas are model- and account-dependent. The backend reports an error if the key is missing, the model is unavailable, or the quota is exceeded.
 
-## 3. Deploy the backend on Render
+## 3. Neon PostgreSQL
 
-1. In Render, choose **New → Web Service**, connect this GitHub repository.
-2. Set **Root Directory** to `backend`.
-3. Runtime: Python.
-4. Build command: `pip install -r requirements.txt`
-5. Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-6. Choose the **Free** instance.
-7. Add these environment variables:
+Create a Neon project and copy its connection string. Set `DATABASE_URL` in Render. The backend creates tables automatically. Do not use Render's ephemeral filesystem for token or chat-log storage.
 
-| Key | Value |
+## 4. Deploy backend to Render
+
+Create a Web Service from this repository:
+- Root Directory: `backend`
+- Build: `pip install -r requirements.txt`
+- Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Plan: Free
+
+Set these Render environment variables:
+
+| Variable | Value |
 |---|---|
-| `DATABASE_URL` | Your Neon PostgreSQL connection string |
-| `ADMIN_PASSWORD` | A unique, long dashboard password |
-| `GOOGLE_CLIENT_ID` | Google OAuth Client ID |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth Client Secret |
-| `BACKEND_URL` | Your Render service URL, e.g. `https://yt-bot-api.onrender.com` |
-| `FRONTEND_URL` | Your Vercel deployment URL |
-| `CRON_SECRET` | A separate long random secret |
+| `DATABASE_URL` | Neon PostgreSQL connection string |
+| `ADMIN_PASSWORD` | Strong unique dashboard password |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
+| `GEMINI_API_KEY` | Google AI Studio key |
+| `GEMINI_MODEL` | `gemini-2.5-flash` |
+| `BACKEND_URL` | Render service URL |
+| `FRONTEND_URL` | Vercel URL |
+| `CRON_SECRET` | Long random secret |
 
-Generate random secrets locally with `python -c "import secrets; print(secrets.token_urlsafe(40))"`. Do not reuse your Google secret or dashboard password.
+Check `https://YOUR-RENDER-SERVICE.onrender.com/health`.
 
-After deployment, open `https://YOUR-RENDER-SERVICE.onrender.com/health`. It should return JSON with `"ok": true`.
+## 5. Deploy frontend to Vercel
 
-## 4. Deploy the dashboard on Vercel
+Import this repo into Vercel:
+- Root Directory: `frontend`
+- Framework: Vite
+- Environment variable: `VITE_API_URL` = Render service URL (no trailing slash)
 
-1. Import this GitHub repository into Vercel.
-2. Set **Root Directory** to `frontend`.
-3. Framework preset: Vite.
-4. Add environment variable `VITE_API_URL` = your Render service URL (no trailing slash).
-5. Deploy.
-6. Update Render's `FRONTEND_URL` with the final Vercel URL and redeploy the backend.
+Deploy, then set the exact Vercel URL in Render's `FRONTEND_URL` and redeploy the backend.
 
-## 5. Enable scheduled checks with GitHub Actions
+## 6. GitHub Actions polling
 
-GitHub → repository → **Settings → Secrets and variables → Actions → New repository secret**:
+In GitHub repository → Settings → Secrets and variables → Actions, add:
+- `RENDER_API_URL`: Render service URL
+- `CRON_SECRET`: same value as Render
 
-- `RENDER_API_URL` = your Render service URL
-- `CRON_SECRET` = exactly the same value configured in Render
+The workflow runs every five minutes and repeatedly polls for about four minutes during each run. GitHub schedule timing is approximate. The free Render service may sleep between runs, so replies can be delayed. For more reliable low-latency chat, an always-on worker is needed (usually paid).
 
-The workflow `.github/workflows/scheduled-run.yml` runs every 10 minutes (GitHub schedule is best-effort) and can also be started manually from the Actions tab. On a sleeping Render free service, the first request may take about a minute to wake it.
+## 7. Connect and use
 
-## 6. Connect and test your channel
+1. Open the Vercel dashboard and sign in with `ADMIN_PASSWORD`.
+2. Connect the Google account whose YouTube channel should send messages.
+3. While a stream is live and chat is enabled, paste its URL and add it.
+4. Keep dry-run enabled and click **Test / poll now**.
+5. Review the log and confirm Gemini is configured.
+6. Turn dry-run off, enable scheduled automation, and enable AI auto-reply for each stream.
+7. Optional: enable a custom scheduled message. Use a reasonable interval; minimum is one minute.
+8. Pause global automation or individual streams whenever needed.
 
-1. Open the Vercel dashboard and sign in using `ADMIN_PASSWORD`.
-2. Click **Connect channel** and authorize the Google account that owns your channel.
-3. Confirm the channel name appears.
-4. Keep **Dry-run mode ON** and click **Run now**. Check the activity log and rules.
-5. Add/edit keyword rules to make replies relevant and distinct.
-6. Only after reviewing dry-run behavior, turn dry-run OFF. Then enable automation.
-7. Pause automation any time using the dashboard toggle.
+The first poll records existing chat as baseline. Only messages arriving after the first baseline poll are considered new. This avoids replying to the whole chat history.
 
-The bot processes a limited set of your channel's recent uploads and top-level comments. It ignores comments already having replies, comments from your own channel, unmatched comments, and previously processed comment IDs. Limits are intentionally conservative.
+## Limitations and policy
 
-## Security and policy notes
-
-- This is designed for one owner-controlled channel, not for commenting on other channels.
-- The dashboard password is an admin credential. Keep it private and use HTTPS only.
-- OAuth tokens are stored in your PostgreSQL database. Restrict database access and do not share its connection string.
-- This is a personal tool, not a public multi-user service. Do not expose it to other users.
-- Replies must be relevant, non-repetitive, and non-spammy. YouTube policies prohibit spam, deceptive behavior, and actions without prior specific and express consent. The owner must explicitly authorize the bot and remain in control.
-- Add a privacy policy and comply with Google OAuth / YouTube API requirements before distributing the app to other people.
-- Review YouTube API quota: comment reads cost 1 unit and comment inserts cost 50 units. The default project quota is typically 10,000 units/day for most endpoints; check your Google Cloud quota page.
+- Your connected account must be allowed to participate in the stream's chat. Subscriber-only, members-only, slow mode, blocked users, moderators or channel restrictions can prevent posting.
+- The bot does not circumvent restrictions, bans, or moderation.
+- Live-chat polling through YouTube Data API has quota costs and response polling intervals. Check Google Cloud quota usage.
+- Gemini free-tier quota is not unlimited. API availability and rate limits vary.
+- The bot attempts to answer every new text message but skips empty messages and obvious spam/abuse; daily limits still apply.
+- Keep replies contextual and avoid repetitive or promotional messages. Automated chat spam can violate YouTube policies.
+- OAuth tokens are stored in your Neon database. Restrict database access and do not share the connection string.
