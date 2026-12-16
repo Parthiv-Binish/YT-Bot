@@ -1,0 +1,8 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+SQLAlchemy==2.0.41
+psycopg[binary]==3.2.9
+google-api-python-client==2.170.0
+google-auth-oauthlib==1.2.2
+google-auth-httplib2==0.2.0
+python-dotenv==1.1.0
