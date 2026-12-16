@@ -1,33 +1,33 @@
-# YT-Bot — YouTube Live Chat
+# YT-Bot — Browser-based YouTube Live Chat
 
-A dashboard for sending messages to YouTube livestream chats from your own authorized channel, with Gemini-powered automatic replies.
+YT-Bot uses a Chrome extension to read and send messages through the YouTube live-chat interface already open in your own signed-in Chrome profile. It does **not** use the YouTube Data API or Google OAuth.
 
-## What it does
+## How it works
 
-- Connects your YouTube account through Google OAuth.
-- Accepts a YouTube livestream URL and resolves its active live chat.
-- Sends a custom chat message manually or at a configured interval.
-- Uses Gemini to generate a short reply to **every new incoming chat message** (empty, abusive, and spam-like messages are skipped).
-- Ignores messages authored by your connected channel and prevents duplicate processing.
-- Includes dry-run mode, daily message limits, per-stream controls and a recent activity log.
+1. Add a public livestream URL in the Vercel dashboard.
+2. Install the unpacked Chrome extension from the `extension/` folder.
+3. Enter the Render backend URL and the dashboard password in the extension popup.
+4. Sign in to YouTube normally in Chrome and open the livestream chat.
+5. The extension observes new chat messages, asks the Render backend for a Gemini reply, and types/sends the reply through the visible YouTube chat interface.
 
-The stream owner does not need to authorize this bot. Your own connected account must be allowed to participate in that stream's live chat.
+The Google login stays in your local Chrome profile. The extension sends only the chat text, author, stream ID and dashboard authentication token to your backend for processing.
 
-## Architecture
+## Free-tier limitations
 
-- Vercel: React dashboard.
-- Render: FastAPI backend and YouTube/Gemini API calls.
-- Neon: persistent PostgreSQL.
-- GitHub Actions: scheduled polling trigger, approximately every five minutes, with repeated polls during each run.
+- Chrome and the livestream chat must stay open. This is not a cloud 24/7 bot.
+- YouTube can change its page structure, which may break selectors until the extension is updated.
+- Chat restrictions, slow mode, moderation, account eligibility and YouTube policies still apply.
+- Gemini free-tier quotas vary. Replies can be delayed by network latency or quota limits.
+- Dry-run is enabled by default. Review output before enabling live sending.
 
-## Free-tier reality
+## Install extension
 
-This is a free-tier-oriented setup, not guaranteed real-time infrastructure. GitHub Actions schedules are best-effort, Render free services can cold-start, Google API quotas apply, and Gemini free-tier limits vary by model/region/account. Expect gaps or delays; it is not a guaranteed 24/7 chat listener.
+Open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and select this repository's `extension` folder. In the extension popup, enter the Render API URL and the same dashboard password used for the web dashboard.
 
-## Setup
+## Deploy
 
-Follow [DEPLOYMENT.md](DEPLOYMENT.md). Keep all secrets in Render environment variables / GitHub Actions secrets. Never commit OAuth tokens or API keys.
+The dashboard is hosted on Vercel; the FastAPI backend and Gemini calls run on Render; PostgreSQL is hosted on Neon. Configure `DATABASE_URL`, `ADMIN_PASSWORD`, and `GEMINI_API_KEY` in Render. The frontend needs `VITE_API_URL` set to the Render backend URL.
 
 ## Safety
 
-Automated chat must remain relevant, transparent, non-repetitive and within YouTube's policies. Use the daily cap and dry-run first. The tool does not bypass chat restrictions or moderation.
+Automated chat can be disruptive. Use a conservative daily cap, keep dry-run enabled for testing, and follow YouTube's policies and the stream's chat rules. The extension does not bypass moderation or account restrictions.
