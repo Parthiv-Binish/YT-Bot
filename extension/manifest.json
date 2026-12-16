@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "YT-Bot Live Chat",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Gemini-assisted live chat automation through your signed-in YouTube browser session.",
   "permissions": ["storage"],
   "host_permissions": ["https://www.youtube.com/*", "https://*.onrender.com/*", "http://localhost:8000/*"],
+  "background": {"service_worker": "background.js"},
   "action": {"default_popup": "popup.html", "default_title": "YT-Bot settings"},
   "content_scripts": [{
     "matches": ["https://www.youtube.com/live_chat*", "https://www.youtube.com/watch*", "https://www.youtube.com/live/*"],
