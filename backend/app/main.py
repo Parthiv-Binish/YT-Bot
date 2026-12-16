@@ -173,7 +173,7 @@ def run_bot(authorization:str|None=Header(default=None),x_cron_secret:str|None=H
     cron=os.getenv("CRON_SECRET","")
     is_cron=bool(cron and x_cron_secret and hmac.compare_digest(cron,x_cron_secret))
     if not is_cron: require_admin(authorization)
-    if setting("enabled","false")!="true": raise HTTPException(409,"Automation is paused.")
+    if setting("enabled","false")!="true" and is_cron: return {"ok":True,"skipped":True,"message":"Automation is paused."}
     if not get_credentials(): raise HTTPException(400,"Connect your channel first.")
     dry=setting("dry_run","true")=="true"
     daily_limit=int(setting("daily_limit","30")); run_limit=int(setting("run_limit","10"))
