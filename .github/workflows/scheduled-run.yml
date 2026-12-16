@@ -1,20 +1,25 @@
-name: Scheduled YouTube comment check
+name: Keep YouTube live chat bot polling
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
+concurrency:
+  group: yt-live-chat-poll
+  cancel-in-progress: true
 jobs:
-  run:
+  poll:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Trigger comment bot
+      - name: Poll live chat for up to four minutes
         env:
           API_URL: ${{ secrets.RENDER_API_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           test -n "$API_URL" || (echo "Missing RENDER_API_URL secret" && exit 1)
           test -n "$CRON_SECRET" || (echo "Missing CRON_SECRET secret" && exit 1)
-          curl --fail --show-error --silent --retry 3 --retry-delay 15 \
-            -X POST "${API_URL%/}/api/run" \
-            -H "X-Cron-Secret: $CRON_SECRET" \
-            -H "Content-Type: application/json"
+          end=$((SECONDS+230))
+          while [ "$SECONDS" -lt "$end" ]; do
+            curl --fail --show-error --silent --max-time 45 -X POST "${API_URL%/}/api/run" -H "X-Cron-Secret: $CRON_SECRET" -H "Content-Type: application/json" || true
+            sleep 12
+          done
