@@ -1,4 +1,22 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YT-Bot</title><style>
-body{font:14px Arial,sans-serif;width:310px;margin:0;padding:18px;background:#10141c;color:#edf2f7}h2{margin:0 0 14px;font-size:18px}label{display:block;margin:12px 0 6px;color:#aab5c5}input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #394457;border-radius:7px;background:#1b2330;color:white}button{width:100%;padding:11px;margin-top:14px;border:0;border-radius:7px;background:#3a83f6;color:white;font-weight:bold;cursor:pointer}.hint{color:#9ba8ba;font-size:12px;line-height:1.5}.status{margin-top:10px;color:#9ee6b0;min-height:18px}
-</style></head><body><h2>YT-Bot settings</h2><label>Render API URL</label><input id="api" placeholder="https://your-service.onrender.com"><label>Dashboard password</label><input id="token" type="password" placeholder="ADMIN_PASSWORD"><button id="save">Save settings</button><p class="hint">Keep Chrome signed in to YouTube and open the livestream chat. Your password stays in this Chrome profile.</p><div class="status" id="status"></div><script src="popup.js"></script></body></html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YT-Bot • Ammu</title><style>
+*{box-sizing:border-box}body{font:14px Arial,sans-serif;width:360px;max-height:580px;overflow:auto;margin:0;padding:16px;background:#10141c;color:#edf2f7}h2{margin:0;font-size:19px}h3{font-size:14px;margin:18px 0 8px;color:#dce7f7}.sub{color:#9ba8ba;font-size:12px;margin:5px 0 12px}.status{padding:9px;border-radius:7px;background:#1b2634;color:#aab5c5;font-size:12px;line-height:1.5;margin:10px 0}.status.ok{color:#9ee6b0}.status.err{color:#ffaaa5}label{display:block;margin:10px 0 5px;color:#aab5c5;font-size:12px}input{width:100%;padding:9px;border:1px solid #394457;border-radius:7px;background:#1b2330;color:white}button{border:0;border-radius:7px;padding:9px 10px;background:#347ff0;color:white;font-weight:bold;cursor:pointer;font-size:12px}button.secondary{background:#303b4d}button.danger{background:#8f3942}.full{width:100%;margin-top:10px}.row{display:flex;gap:7px;align-items:center}.row input{flex:1;min-width:0}.stream{padding:10px;background:#1b2330;border:1px solid #303b4d;border-radius:8px;margin:8px 0}.stream strong{display:block;overflow-wrap:anywhere;font-size:13px}.meta{font-size:11px;color:#9ba8ba;margin:5px 0 8px}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{flex:1}.toggle{display:flex;align-items:center;gap:8px;margin:10px 0;color:#dce7f7;font-size:12px}.toggle input{width:auto}.hidden{display:none}.divider{height:1px;background:#303b4d;margin:15px 0}.tiny{font-size:11px;color:#8f9caf;line-height:1.5}
+</style></head><body>
+<h2>YT-Bot <span style="color:#75aaff">/ Ammu</span></h2><p class="sub">Manage your YouTube livestream replies from Chrome.</p>
+<div id="status" class="status">Connect to your Render backend to begin.</div>
+<label>Render API URL</label><input id="api" placeholder="https://yt-bot-api.onrender.com">
+<label>Admin password</label><input id="token" type="password" placeholder="Your Render ADMIN_PASSWORD">
+<button id="save" class="full">Connect & save</button>
+<section id="manager" class="hidden">
+<div class="divider"></div><h3>Add a livestream</h3>
+<label>Livestream URL</label><input id="streamUrl" placeholder="https://www.youtube.com/watch?v=...">
+<label>Stream name (optional)</label><input id="streamTitle" placeholder="YouTube Live">
+<button id="add" class="full">Add livestream</button>
+<div class="divider"></div><h3>Reply settings</h3>
+<label class="toggle"><input id="dryRun" type="checkbox"> Test mode (generate only, don't send)</label>
+<label>Daily reply limit</label><div class="row"><input id="limit" type="number" min="1" max="500" value="80"><button id="saveSettings">Save</button></div>
+<div class="divider"></div><div class="row" style="justify-content:space-between"><h3 style="margin:0">Your livestreams</h3><button id="refresh" class="secondary">Refresh</button></div>
+<div id="streams"></div>
+<p class="tiny">Keep Chrome open with the livestream chat loaded. Test mode is enabled by default. Only disable it after checking Ammu's generated replies.</p>
+</section>
+<script src="popup.js"></script></body></html>
