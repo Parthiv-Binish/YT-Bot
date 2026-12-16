@@ -1,53 +1,33 @@
-# YT-Bot
+# YT-Bot — YouTube Live Chat
 
-A free-tier-friendly YouTube comment auto-reply tool for **your own channel**. The Vercel app is the control panel; a Render API handles OAuth and comment processing. Replies are generated only from editable rules (no paid AI API).
+A dashboard for sending messages to YouTube livestream chats from your own authorized channel, with Gemini-powered automatic replies.
 
-## Deployment layout
+## What it does
 
-- **Vercel**: React/Vite dashboard.
-- **Render**: FastAPI backend.
-- **GitHub Actions**: scheduled polling trigger (every 10 minutes) to keep automation independent of an always-on paid worker.
-- **Google YouTube Data API v3**: reads comments and posts replies using your channel's OAuth authorization.
+- Connects your YouTube account through Google OAuth.
+- Accepts a YouTube livestream URL and resolves its active live chat.
+- Sends a custom chat message manually or at a configured interval.
+- Uses Gemini to generate a short reply to **every new incoming chat message** (empty, abusive, and spam-like messages are skipped).
+- Ignores messages authored by your connected channel and prevents duplicate processing.
+- Includes dry-run mode, daily message limits, per-stream controls and a recent activity log.
 
-> Free-tier caveat: Render's free web service can sleep when idle, so scheduled runs may be delayed while it wakes. GitHub Actions schedules are best-effort, not exact. This is a zero-cost hobby setup, not guaranteed 24/7 execution.
+The stream owner does not need to authorize this bot. Your own connected account must be allowed to participate in that stream's live chat.
 
-## Features
+## Architecture
 
-- Own-channel OAuth only; verifies the authenticated channel before enabling replies.
-- Rule-based reply templates with keyword matching and a safe fallback.
-- Replies only to top-level comments on videos belonging to the authenticated channel.
-- Skips comments authored by the channel itself, already-replied threads, disabled/held comments, and duplicate comment IDs.
-- Dry-run mode enabled by default; turn on posting only after testing.
-- Per-run and daily limits to reduce accidental spam and API quota use.
-- Dashboard for status, rules, test mode, and manual run.
+- Vercel: React dashboard.
+- Render: FastAPI backend and YouTube/Gemini API calls.
+- Neon: persistent PostgreSQL.
+- GitHub Actions: scheduled polling trigger, approximately every five minutes, with repeated polls during each run.
+
+## Free-tier reality
+
+This is a free-tier-oriented setup, not guaranteed real-time infrastructure. GitHub Actions schedules are best-effort, Render free services can cold-start, Google API quotas apply, and Gemini free-tier limits vary by model/region/account. Expect gaps or delays; it is not a guaranteed 24/7 chat listener.
 
 ## Setup
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for Google Cloud, Render, Vercel, and GitHub Actions setup. Never commit OAuth client secrets, refresh tokens, or the app secret.
+Follow [DEPLOYMENT.md](DEPLOYMENT.md). Keep all secrets in Render environment variables / GitHub Actions secrets. Never commit OAuth tokens or API keys.
 
-## Local development
+## Safety
 
-Backend:
-
-```bash
-cd backend
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
-
-Frontend:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Copy `backend/.env.example` to `backend/.env` and configure the required values. See deployment guide.
-
-## Important
-
-Use this only for genuine, relevant replies to comments on your own channel. Do not use it for bulk, repetitive, deceptive, or unsolicited engagement. Review YouTube API Services Terms and policies before enabling live replies.
+Automated chat must remain relevant, transparent, non-repetitive and within YouTube's policies. Use the daily cap and dry-run first. The tool does not bypass chat restrictions or moderation.
